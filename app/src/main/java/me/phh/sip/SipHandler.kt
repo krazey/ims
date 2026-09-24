@@ -4060,7 +4060,11 @@ fun onWfcDisabled(reason: String) {
         stopCallRuntime(SipRemoteDialogTermination.cleanupReason())
         prAckWaitTracker.clearAndNotifyAll()
 
-        Rlog.d(TAG, SipRemoteDialogTermination.cancelledCallLog(callId, request.method))
+        Rlog.d(
+            TAG,
+            SipRemoteDialogTermination.cancelledCallLog(callId, request.method) + " " +
+                SipRemoteDialogTermination.remoteReasonLog(request.headers),
+        )
 
         if (handleRemoteCancelTransaction(
                 request = request,

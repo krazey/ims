@@ -51,3 +51,29 @@ class SipRemoteDialogTerminationTest {
         assertSame(fallbackWriter, selected)
     }
 }
+
+class SipRemoteDialogTerminationReasonTest {
+    @Test
+    fun `reason header is included in remote termination log`() {
+        val headers = "Reason: Q.850;cause=16;text=\"Normal call clearing\"".toSipHeadersMap()
+
+        org.junit.Assert.assertEquals(
+            "reason=Q.850;cause=16;text=\"Normal call clearing\"",
+            SipRemoteDialogTermination.remoteReasonLog(headers),
+        )
+    }
+
+    @Test
+    fun `missing reason header is logged as none`() {
+        org.junit.Assert.assertEquals("reason=<none>", SipRemoteDialogTermination.remoteReasonLog(emptyMap()))
+    }
+
+    @Test
+    fun `long reason header is truncated`() {
+        val headers = "Reason: SIP;cause=500;text=\"${"x".repeat(300)}\"".toSipHeadersMap()
+
+        val log = SipRemoteDialogTermination.remoteReasonLog(headers)
+
+        org.junit.Assert.assertEquals("reason=".length + 160, log.length)
+    }
+}
