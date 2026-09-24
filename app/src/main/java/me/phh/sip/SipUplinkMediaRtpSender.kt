@@ -10,6 +10,7 @@ object SipUplinkMediaRtpSender {
     fun sendStorageFrame(
         logTag: String,
         audioCodec: NegotiatedAudioCodec,
+        octetAligned: Boolean,
         payloadType: Int,
         sequenceNumber: Int,
         timestamp: Int,
@@ -22,8 +23,9 @@ object SipUplinkMediaRtpSender {
         frameSize: Int,
         realFrameCount: Int,
     ): Boolean {
-        val packet = SipAmrRtpPayload.buildBandwidthEfficientRtpPacketFromStorageFrame(
+        val packet = SipAmrRtpPayload.buildRtpPacketFromStorageFrame(
             audioCodec = audioCodec,
+            octetAligned = octetAligned,
             payloadType = payloadType,
             sequenceNumber = sequenceNumber,
             timestamp = timestamp,

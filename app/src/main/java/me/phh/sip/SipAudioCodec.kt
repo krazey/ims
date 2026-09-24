@@ -16,7 +16,7 @@ data class NegotiatedAudioCodec(
 )
 
 internal object SipAudioCodecs {
-    // Current stable call path: AMR-NB, bandwidth-efficient RTP payload.
+    // Call path: AMR-NB/AMR-WB, bandwidth-efficient or octet-aligned RTP payload as negotiated.
     // AMR-WB/EVS will add new codec profiles later, but should not change
     // this fallback profile's behavior.
     val AMR_NB = NegotiatedAudioCodec(
@@ -173,8 +173,7 @@ internal object SipAudioCodecSdpLogger {
         parseRemoteAudioCodecCandidates(sdp)
             .filter {
                 it.codec == SipAudioCodecs.AMR_NB.sdpCodecName &&
-                    it.rate == SipAudioCodecs.AMR_NB.rtpClockRate &&
-                    !it.fmtp.contains("octet-align=1", ignoreCase = true)
+                    it.rate == SipAudioCodecs.AMR_NB.rtpClockRate
             }
             .minByOrNull { it.offeredOrder }
 
@@ -223,8 +222,7 @@ internal object SipAudioCodecSdpLogger {
         val implementedNowPayloads = candidates
             .filter {
                 it.codec == "AMR" &&
-                    it.rate == 8000 &&
-                    !it.fmtp.contains("octet-align=1", ignoreCase = true)
+                    it.rate == 8000
             }
             .map { it.payload }
 

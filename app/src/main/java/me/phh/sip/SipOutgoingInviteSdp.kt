@@ -29,6 +29,7 @@ internal object SipOutgoingInviteSdp {
         amrWbMediaCodecAvailable: Boolean,
         singtelStockOutgoingCarrier: Boolean,
         preconditionEnabled: Boolean = true,
+        amrOctetAligned: Boolean = false,
     ): OutgoingInviteSdpOffer {
         val mediaOffer = buildMediaOffer(
             logTag = logTag,
@@ -41,6 +42,7 @@ internal object SipOutgoingInviteSdp {
             localHost = localHost,
             singtelStockOutgoingCarrier = singtelStockOutgoingCarrier,
             preconditionEnabled = preconditionEnabled,
+            amrOctetAligned = amrOctetAligned,
         )
         val singtelCompactSdp = buildSingTelCompactBody(
             rtpSocket = rtpSocket,
@@ -105,6 +107,7 @@ internal object SipOutgoingInviteSdp {
         localHost: String,
         singtelStockOutgoingCarrier: Boolean,
         preconditionEnabled: Boolean,
+        amrOctetAligned: Boolean,
     ): ByteArray {
         val amrNbTrack = mediaOffer.amrNbTrack
         val amrWbTrack = mediaOffer.amrWbTrack
@@ -113,6 +116,7 @@ internal object SipOutgoingInviteSdp {
         val offerAmrWb = mediaOffer.offerAmrWb
         val allTracks = mediaOffer.allTracks
         val offerBandwidthAs = mediaOffer.offerBandwidthAs
+        val octetAlign = if (amrOctetAligned) 1 else 0
 
         val sdpLines = mutableListOf(
             "v=0",
@@ -133,14 +137,14 @@ internal object SipOutgoingInviteSdp {
         if (offerAmrWb) {
             sdpLines += listOf(
                 "a=rtpmap:$amrWbTrack AMR-WB/16000",
-                "a=fmtp:$amrWbTrack octet-align=0;mode-change-capability=2;max-red=0",
+                "a=fmtp:$amrWbTrack octet-align=$octetAlign;mode-change-capability=2;max-red=0",
                 "a=rtpmap:$dtmfWbTrack telephone-event/16000",
                 "a=fmtp:$dtmfWbTrack 0-15",
             )
         }
         sdpLines += listOf(
             "a=rtpmap:$amrNbTrack AMR/8000/1",
-            "a=fmtp:$amrNbTrack mode-change-capability=2;octet-align=0;max-red=0",
+            "a=fmtp:$amrNbTrack mode-change-capability=2;octet-align=$octetAlign;max-red=0",
             "a=rtpmap:$dtmfNbTrack telephone-event/8000",
             "a=fmtp:$dtmfNbTrack 0-15",
         )

@@ -281,6 +281,8 @@ data class SipCarrierPolicy(
     val supportedGeolocationPhase: Int = 0,
     val audioCodecs: Set<String> = emptySet(),
     val evsEnabled: Boolean = false,
+    /** RFC 4867 octet-aligned AMR on outgoing offers (stock LG U+ devices offer only this). */
+    val amrOctetAligned: Boolean = false,
     val emergencyDomain: String? = null,
     val emergencyCsfbStatusRules: Set<String> = emptySet(),
     val noSimEmergencyDomain: String? = null,
@@ -592,6 +594,7 @@ data class SipCarrierSettings(
     // Legacy names kept while callers are converted.
     val registerNetworkHeaders: SipHeadersMap get() = policy.registerExtraHeaders
     val skipRegEventSubscribe: Boolean get() = !policy.subscribeRegEvent
+    val amrOctetAligned: Boolean get() = policy.amrOctetAligned
 
     fun isLocalShortCode(normalizedPhoneNumber: String): Boolean =
         policy.isLocalShortCode(normalizedPhoneNumber)

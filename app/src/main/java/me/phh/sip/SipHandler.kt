@@ -4083,7 +4083,10 @@ fun onWfcDisabled(reason: String) {
         val remoteContact: String,
         val incomingResponseWriter: OutputStream? = null,
         val localCseq: AtomicInteger = AtomicInteger(2),
-        val localSdpVersion: AtomicInteger = AtomicInteger(2), val outgoingRtpReceived: AtomicBoolean = AtomicBoolean(false), val outgoingConnectedNotified: AtomicBoolean = AtomicBoolean(false), )
+        val localSdpVersion: AtomicInteger = AtomicInteger(2), val outgoingRtpReceived: AtomicBoolean = AtomicBoolean(false), val outgoingConnectedNotified: AtomicBoolean = AtomicBoolean(false), ) {
+        /** Payload format agreed in the negotiated SDP for the AMR speech track. */
+        val amrOctetAligned: Boolean by lazy { SipAmrPayloadFormat.isOctetAligned(sdp, amrTrack) }
+    }
 
     private data class PendingWaitingInvite(
         val callId: String,
@@ -4236,8 +4239,8 @@ fun onWfcDisabled(reason: String) {
     // AMR-NB speech payload sizes in bits for FT 0..8.
     // Codec input for Android's audio/3gpp decoder is one AMR storage frame:
     //   [frame header: 0 | FT(4) | Q | 00] + speech bits octet padded.
-    // The RTP payloads used here are RFC 4867 bandwidth-efficient packets:
-    //   CMR(4), F(1), FT(4), Q(1), speech bits...
+    // The RTP payloads are RFC 4867 bandwidth-efficient (CMR(4), F(1), FT(4), Q(1), speech bits)
+    // or octet-aligned, as negotiated for the call (Call.amrOctetAligned).
 
     private fun sendUplinkSilencePacketForCall(
         fallbackCall: Call,
@@ -4251,6 +4254,7 @@ fun onWfcDisabled(reason: String) {
         return SipUplinkSilenceRtpSender.sendNoDataPacket(
             logTag = TAG,
             audioCodec = audioCodec,
+            octetAligned = sendCall.amrOctetAligned,
             payloadType = sendCall.amrTrack,
             sequenceNumber = sequenceNumber,
             timestamp = timestamp,
@@ -4372,6 +4376,7 @@ fun onWfcDisabled(reason: String) {
                 SipUplinkMediaRtpSender.sendStorageFrame(
                     logTag = TAG,
                     audioCodec = audioCodec,
+                    octetAligned = sendCall.amrOctetAligned,
                     payloadType = sendCall.amrTrack,
                     sequenceNumber = sequenceNumber,
                     timestamp = timestamp,
@@ -5472,6 +5477,7 @@ fun onWfcDisabled(reason: String) {
             preconditionEnabled = carrierSettings.preconditionEnabled(
                 imsRegistrationTech,
             ),
+            amrOctetAligned = carrierSettings.amrOctetAligned,
         )
     }
 
@@ -6710,7 +6716,7 @@ fun onWfcDisabled(reason: String) {
         // only decoded FT=7, which made calls silent whenever the network switched
         // to a lower AMR mode such as FT=2.
         val pt = SipRtpPacketParser.payloadType(dgramBuf)
-        val amrFrame = SipAmrRtpPayload.storageFrameFromBandwidthEfficientRtp(audioCodec, dgramBuf, dgram.length)
+        val amrFrame = SipAmrRtpPayload.storageFrameFromRtp(audioCodec, receiveCall.amrOctetAligned, dgramBuf, dgram.length)
         val ftForLog = amrFrame?.ft ?: 15
 
         SipRtpPacketLogger.logReceivedPacket(

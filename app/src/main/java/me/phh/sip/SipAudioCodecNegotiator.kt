@@ -60,10 +60,8 @@ object SipAudioCodecNegotiator {
             it.codec == "TELEPHONE-EVENT" && it.rate == SipAudioCodecs.AMR_WB.rtpClockRate
         }
 
-        val amrWbUsable =
-            amrWbCandidate != null &&
-            !amrWbCandidate.fmtp.contains("octet-align=1", ignoreCase = true) &&
-            hasAmrWbTelephoneEvent
+        // Both RFC 4867 payload formats are implemented; the format follows the negotiated fmtp.
+        val amrWbUsable = amrWbCandidate != null && hasAmrWbTelephoneEvent
 
         if (amrWbUsable && amrWbMediaCodecAvailable) {
             Rlog.w(
@@ -100,10 +98,8 @@ object SipAudioCodecNegotiator {
             it.codec == "TELEPHONE-EVENT" && it.rate == SipAudioCodecs.AMR_WB.rtpClockRate
         }
 
-        val amrWbUsable =
-            amrWbCandidate != null &&
-            !amrWbCandidate.fmtp.contains("octet-align=1", ignoreCase = true) &&
-            hasAmrWbTelephoneEvent
+        // Both RFC 4867 payload formats are implemented; the format follows the negotiated fmtp.
+        val amrWbUsable = amrWbCandidate != null && hasAmrWbTelephoneEvent
 
         if (amrWbUsable && amrWbMediaCodecAvailable) {
             Rlog.w(

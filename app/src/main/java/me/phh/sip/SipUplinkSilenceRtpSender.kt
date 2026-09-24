@@ -8,6 +8,7 @@ object SipUplinkSilenceRtpSender {
     fun sendNoDataPacket(
         logTag: String,
         audioCodec: NegotiatedAudioCodec,
+        octetAligned: Boolean,
         payloadType: Int,
         sequenceNumber: Int,
         timestamp: Int,
@@ -21,6 +22,7 @@ object SipUplinkSilenceRtpSender {
             payloadType = payloadType,
             sequenceNumber = sequenceNumber,
             timestamp = timestamp,
+            octetAligned = octetAligned,
         )
         return RtpPacketSender.send(
             tag = logTag,
