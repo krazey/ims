@@ -160,6 +160,8 @@ internal data class SipCarrierPolicyOverlay(
                 ?: base.subscribeRegEvent,
             amrOctetAligned = booleans["amr_octet_align"]
                 ?: base.amrOctetAligned,
+            localPhoneContext = strings["local_phone_context"]
+                ?: base.localPhoneContext,
             registerGruuSupported = booleans["register_gruu_supported"]
                 ?: base.registerGruuSupported,
             forceCsfbDialStrings = stringArrays["force_csfb_dial_strings"]

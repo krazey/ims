@@ -283,6 +283,8 @@ data class SipCarrierPolicy(
     val evsEnabled: Boolean = false,
     /** RFC 4867 octet-aligned AMR on outgoing offers (stock LG U+ devices offer only this). */
     val amrOctetAligned: Boolean = false,
+    /** phone-context for local TEL URIs (short codes, national numbers) when it differs from the IMS realm. */
+    val localPhoneContext: String? = null,
     val emergencyDomain: String? = null,
     val emergencyCsfbStatusRules: Set<String> = emptySet(),
     val noSimEmergencyDomain: String? = null,
@@ -359,6 +361,7 @@ data class SipCarrierPolicy(
         }
 
     fun phoneContextForLocalTelUri(realm: String): String {
+        localPhoneContext?.let { return it }
         val candidate = realm.trim()
             .removePrefix("sip:")
             .substringBefore(";")

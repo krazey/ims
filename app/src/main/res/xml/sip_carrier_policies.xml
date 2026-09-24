@@ -74,6 +74,9 @@
         <boolean name="amr_octet_align" value="true" />
         <!-- The P-CSCF answers reg-event SUBSCRIBE with 489 Bad Event. -->
         <boolean name="subscribe_reg_event" value="false" />
+        <!-- tel:114;phone-context=ims.mnc006.mcc450.3gppnetwork.org gets 400
+             SIP_MSG_INVALID_HEADER_TYPE_START_LINE; use the home network domain. -->
+        <string name="local_phone_context" value="lte-lguplus.co.kr" />
     </carrier>
 
     <!-- AOSP canonical carrierId 31. -->
