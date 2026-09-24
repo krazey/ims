@@ -3865,6 +3865,23 @@ fun onWfcDisabled(reason: String) {
     }
 
 
+    private fun parkCurrentCallBeforeOutgoingCall() {
+        val action = SipOutgoingCallSlotPolicy.beforeOutgoingCall(
+            hasCurrentCall = currentCall != null,
+            hasHeldCall = heldForegroundCall != null,
+        )
+        when (action) {
+            SipOutgoingCallSlotPolicy.Action.NONE -> Unit
+            SipOutgoingCallSlotPolicy.Action.PARK_CURRENT_AS_HELD ->
+                moveCurrentCallToHeldForeground(reason = "outgoing call while another call exists")
+            SipOutgoingCallSlotPolicy.Action.KEEP_SLOTS -> Rlog.w(
+                TAG,
+                "Outgoing call with both current and held calls present; not moving slots: " +
+                    "current=${currentCall?.callIdOrEmpty()} held=${heldForegroundCall?.callIdOrEmpty()}",
+            )
+        }
+    }
+
     private fun moveCurrentCallToHeldForeground(reason: String): Call? {
         val active = currentCall ?: return null
         val activeCallId = active.callIdOrEmpty()
@@ -6624,6 +6641,7 @@ fun onWfcDisabled(reason: String) {
             outgoingCallSetupFailureReported.set(false)
             outgoingCallSetupInProgress.set(true)
             clearPendingOutgoingInvite(closeRtpSocket = true, reason = "new outgoing call")
+            parkCurrentCallBeforeOutgoingCall()
 
             if (!effectiveVoiceEnabled()) {
                 failOutgoingCallSetup(
