@@ -359,9 +359,15 @@ Example file:
     <privapp-permissions package="me.phh.ims">
         <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
         <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.SCHEDULE_EXACT_ALARM"/>
     </privapp-permissions>
 </permissions>
 ```
+
+`SCHEDULE_EXACT_ALARM` is `signature|privileged|appop` on Android 16. With
+`ro.control_privapp_permissions=enforce`, a missing entry makes system_server
+abort with `Signature|privileged permissions not in privileged permission
+allowlist` and the device boot-loops.
 
 ### CarrierConfig overlay
 
