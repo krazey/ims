@@ -293,7 +293,15 @@ class SipHandler(
         return terminatedIncomingCallIds.contains(callId)
     }
 
-    private val dispatcher = SipDispatcher(TAG)
+    private val inviteFailureAcks = SipInviteFailureAckTracker()
+    private val dispatcher = SipDispatcher(TAG).also { dispatcher ->
+        dispatcher.responseObserver = { response ->
+            inviteFailureAcks.ackFor(response)?.let { ack ->
+                Rlog.d(TAG, "Sending ACK for rejected initial INVITE: ${ack.safeLogSummary()}")
+                writeSipBytesWithFlush(socket.gWriter(), "rejected initial INVITE ACK", ack.toByteArray())
+            }
+        }
+    }
     private val callSignalingKeepAlive = SipCallSignalingKeepAlive(
         tag = TAG,
         context = ctxt,
@@ -4493,6 +4501,10 @@ fun onWfcDisabled(reason: String) {
     private var heldForegroundCall: Call? = null
     private var pendingSwapHeldActiveCall: Call? = null
     private var pendingOutgoingInvite: PendingOutgoingInvite? = null
+        set(value) {
+            field = value
+            value?.let { inviteFailureAcks.remember(it.destination, it.headers) }
+        }
     private var pendingWaitingInvite: PendingWaitingInvite? = null
     private fun logDuplicateOutgoingConnectedOnce(callId: String, reason: String) {
         val key = "${callId.ifBlank { "<blank>" }}|$reason"
@@ -7683,6 +7695,21 @@ fun onWfcDisabled(reason: String) {
     }
 
 
+    private fun sendAckForLocalReinviteFailure(
+        invite: SipRequest,
+        response: SipResponse,
+        label: String,
+    ): Boolean {
+        val ack = SipInviteFailureAck.build(
+            requestUri = invite.destination,
+            inviteHeaders = invite.headers,
+            response = response,
+        )
+        Rlog.d(TAG, "Sending ACK for rejected $label: ${ack.safeLogSummary()}")
+        return writeSipBytesWithFlush(socket.gWriter(), "rejected $label ACK", ack.toByteArray())
+    }
+
+
     private fun sendHoldReinviteForCall(call: Call, onComplete: (Boolean) -> Unit): Boolean {
         val callId = call.callIdOrEmpty()
         val holdSdp = buildCallWaitingHoldSdp(call)
@@ -7738,6 +7765,7 @@ fun onWfcDisabled(reason: String) {
                 }
                 else -> {
                     Rlog.w(TAG, "Call-waiting hold re-INVITE failed: callId=$callId status=${response.statusCode} ${response.statusString} cseq=$cseq")
+                    sendAckForLocalReinviteFailure(holdInvite, response, "call-waiting hold re-INVITE")
                     onComplete(false)
                     true
                 }
@@ -7978,6 +8006,7 @@ fun onWfcDisabled(reason: String) {
                         "Current foreground resume re-INVITE failed: " +
                             "callId=$callId status=${response.statusCode} ${response.statusString} cseq=$cseq",
                     )
+                    sendAckForLocalReinviteFailure(resumeInvite, response, "current foreground resume re-INVITE")
                     onComplete(false)
                     true
                 }
@@ -8070,6 +8099,7 @@ fun onWfcDisabled(reason: String) {
                 }
                 else -> {
                     Rlog.w(TAG, "Call-waiting resume re-INVITE failed: callId=$callId status=${response.statusCode} ${response.statusString} cseq=$cseq")
+                    sendAckForLocalReinviteFailure(resumeInvite, response, "call-waiting resume re-INVITE")
                     onComplete(false)
                     true
                 }
