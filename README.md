@@ -510,6 +510,7 @@ to 8 kHz before AMR-NB encoding.
 | `persist.phh.ims.webrtc_aec_strength_pct` | `175` | Echo suppression strength relative to the bundled AEC3 default. Values are clamped to `100..300` and read when microphone capture starts. Values above `100` also keep residual suppression active when the adaptive filter has not converged. |
 | `persist.sys.phhims.uplink_gain_q8` | unset / `0` | Runtime uplink gain override applied after AEC. Values are clamped to `128..768`; `256` is unity gain. |
 | `ro.phhims.uplink_gain_q8` | `256` | Read-only build default used when the persistent uplink gain is unset. |
+| `ro.phhims.sms_smsc` | unset | Device-local SMSC number used for SMS-over-IMS only when the PDU, ISIM and `SmsManager` provide none (seen on herolte, where RIL `GET_SMSC_ADDRESS` reaches `SmsManager` as blank). |
 | `persist.ims.pcscf_fallback` | unset | Last-resort P-CSCF host or address after RIL-provided addresses and 3GPP DNS discovery fail. |
 
 Example AEC test setup:

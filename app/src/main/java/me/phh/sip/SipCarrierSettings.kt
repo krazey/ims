@@ -142,6 +142,8 @@ data class SipSmsPolicy(
     val fallbackSipStatusCodes: Set<Int> = setOf(403, 404, 405, 408, 480, 488, 500, 501, 503, 603),
     val fallbackCooldownMs: Long = 30L * 60L * 1000L,
     val rpResultWaitMs: Long = 15_000L,
+    /** Carrier IP-SM-GW request URI used when the ISIM provides no SMSC SIP identity. */
+    val requestUri: String? = null,
 )
 
 data class SipInviteFailurePolicy(
@@ -449,7 +451,7 @@ data class SipCarrierPolicy(
             smsc?.let { "sip:${if (it.startsWith("+")) it else "+$it"}@$SINGTEL_STOCK_REALM" }
                 ?: "sip:$SINGTEL_STOCK_REALM"
         } else {
-            smscSipIdentity ?: "sip:$realm"
+            smscSipIdentity ?: smsPolicy.requestUri ?: "sip:$realm"
         }
 
     fun smsToUri(realm: String, requestUri: String, smsc: String?, smscSipIdentity: String?): String =
