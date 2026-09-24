@@ -173,7 +173,7 @@ IMS.
 | `232005` | 3 Austria | Service code `333` is forced to CSFB instead of building a normal IMS INVITE. |
 | `286002` | Vodafone Turkey | Plain `tel:` short-code handling for configured local service codes; outgoing access-tech PANI. |
 | `401077` | Tele2 Kazakhstan | Normalize Kazakhstan mobile/public number forms to `+7` E.164 before outgoing TEL URI generation. |
-| `450006` | LG U+ Korea | UDP control socket and non-session AKA policy. |
+| `450006` | LG U+ Korea | UDP control socket, non-session AKA, SMS request URI `sip:ipsmgw.lte-lguplus.co.kr`, octet-aligned AMR offers, and no reg-event `SUBSCRIBE` (stock SM-G930L reference). |
 | `525001` | SingTel Singapore | Stock-like compact outgoing INVITE/SMS/security shape and SingTel SMSC handling. |
 | `208010` | Test carrier profile | UDP control socket test profile. |
 
