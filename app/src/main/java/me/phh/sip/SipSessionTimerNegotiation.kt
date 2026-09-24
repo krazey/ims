@@ -152,6 +152,14 @@ internal object SipSessionTimerNegotiation {
             ?.lowercase()
             ?.takeIf { it.isNotEmpty() }
 
+    /** Session timer negotiation headers of a request, under their long names. */
+    fun sessionTimerRequestHeaders(requestHeaders: SipHeadersMap): SipHeadersMap =
+        mapOf(
+            "session-expires" to firstHeaders(requestHeaders, listOf("session-expires", "x")),
+            "min-se" to firstHeaders(requestHeaders, listOf("min-se")),
+            "supported" to firstHeaders(requestHeaders, listOf("supported", "k")),
+        ).filterValues { it.isNotEmpty() }
+
     private fun sessionExpiresHeader(headers: SipHeadersMap): String? =
         firstHeaders(headers, listOf("session-expires", "x")).firstOrNull()
 

@@ -4112,7 +4112,10 @@ fun onWfcDisabled(reason: String) {
         val remoteContact: String,
         val incomingResponseWriter: OutputStream? = null,
         val localCseq: AtomicInteger = AtomicInteger(2),
-        val localSdpVersion: AtomicInteger = AtomicInteger(2), val outgoingRtpReceived: AtomicBoolean = AtomicBoolean(false), val outgoingConnectedNotified: AtomicBoolean = AtomicBoolean(false), ) {
+        val localSdpVersion: AtomicInteger = AtomicInteger(2), val outgoingRtpReceived: AtomicBoolean = AtomicBoolean(false), val outgoingConnectedNotified: AtomicBoolean = AtomicBoolean(false),
+        /** Session-Expires/Min-SE/Supported of the incoming INVITE, answered in the 200 OK (RFC 4028). */
+        val inviteSessionTimerHeaders: SipHeadersMap = emptyMap(),
+    ) {
         /** Payload format agreed in the negotiated SDP for the AMR speech track. */
         val amrOctetAligned: Boolean by lazy { SipAmrPayloadFormat.isOctetAligned(sdp, amrTrack) }
     }
@@ -4128,6 +4131,7 @@ fun onWfcDisabled(reason: String) {
         val incomingOffer: IncomingInviteOffer?,
         val setupState: IncomingInviteDialogSetupState?,
         val createdAtElapsedMs: Long,
+        val inviteSessionTimerHeaders: SipHeadersMap = emptyMap(),
     )
 
     // illegal SDP conservative retry: retry once only when the SBC explicitly rejects the SDP body.
@@ -4633,6 +4637,7 @@ fun onWfcDisabled(reason: String) {
             contact = call.callHeaders["contact"]!!.first(),
             body = finalBody,
             omitFinalSdp = omitFinalSdp,
+            sessionTimerRequestHeaders = call.inviteSessionTimerHeaders,
         )
     }
 
@@ -7284,6 +7289,7 @@ fun onWfcDisabled(reason: String) {
                 contact = duplicateFinalCall.callHeaders["contact"]!!.first(),
                 body = duplicateFinalBody,
                 omitFinalSdp = duplicateOmitFinalSdp,
+                sessionTimerRequestHeaders = duplicateFinalCall.inviteSessionTimerHeaders,
             )
             val duplicateFinalBytes = duplicateFinalResponse.toByteArray()
             Rlog.w(
@@ -7554,6 +7560,7 @@ fun onWfcDisabled(reason: String) {
             incomingOffer = waitingOffer,
             setupState = waitingSetupState,
             createdAtElapsedMs = SystemClock.elapsedRealtime(),
+            inviteSessionTimerHeaders = SipSessionTimerNegotiation.sessionTimerRequestHeaders(request.headers),
         )
 
         Rlog.w(
@@ -7629,6 +7636,7 @@ fun onWfcDisabled(reason: String) {
             hasEarlyMedia = incomingOffer.sendReliable183,
             remoteContact = pending.remoteContact,
             incomingResponseWriter = pending.responseWriter,
+            inviteSessionTimerHeaders = pending.inviteSessionTimerHeaders,
         )
     }
 
@@ -8606,6 +8614,7 @@ fun onWfcDisabled(reason: String) {
             hasEarlyMedia = sendReliable183,
             remoteContact = extractDestinationFromContact(request.headers["contact"]!![0]),
             incomingResponseWriter = incomingResponseWriter,
+            inviteSessionTimerHeaders = SipSessionTimerNegotiation.sessionTimerRequestHeaders(request.headers),
         )
         val installedIncomingCall = currentCall
         val installedIncomingCallId = installedIncomingCall?.callIdOrEmpty().orEmpty()
