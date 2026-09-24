@@ -7887,12 +7887,22 @@ fun onWfcDisabled(reason: String) {
             .map { it.trim() }
             .filter { it.isNotBlank() }
 
+        // Never connect() here: this runs on the SIP reader thread, and a downlink
+        // thread parked in receive() holds the DatagramSocket monitor while the
+        // call is held, so connect() would block all SIP processing. Unconnected
+        // sockets send to call.rtpRemoteAddr/Port, so updating the Call is enough.
         return try {
-            val endpoint = SipOutgoingDialogSdp.connectRtpEndpointFromAnswer(
-                logTag = TAG,
-                respSdp = respSdp,
-                rtpSocket = call.rtpSocket,
-            )
+            val endpoint = SipOutgoingDialogSdp.rtpEndpointFromAnswer(respSdp)
+                ?: return call
+            if (call.rtpSocket.isConnected &&
+                (call.rtpSocket.inetAddress != endpoint.rtpRemoteAddr || call.rtpSocket.port != endpoint.rtpRemotePortInt)
+            ) {
+                Rlog.w(
+                    TAG,
+                    "$label answer moved RTP target on a connected socket; keeping connected target " +
+                        "callId=${call.callIdOrEmpty()} new=${endpoint.rtpRemoteAddr}:${endpoint.rtpRemotePortInt}",
+                )
+            }
             call.copy(
                 rtpRemoteAddr = endpoint.rtpRemoteAddr,
                 rtpRemotePort = endpoint.rtpRemotePortInt,
