@@ -5060,6 +5060,21 @@ fun onWfcDisabled(reason: String) {
         }
     }
 
+    private fun closeCancelledOutgoingRtpSocket(pending: PendingOutgoingInvite) {
+        if (!SipOutgoingCallSlotPolicy.shouldCloseCancelledRtpSocket(
+                cancelledSocket = pending.rtpSocket,
+                heldSocket = heldForegroundCall?.rtpSocket,
+                currentSocket = currentCall?.rtpSocket,
+            )
+        ) return
+        try {
+            pending.rtpSocket.close()
+            Rlog.d(TAG, "Closed RTP socket of cancelled outgoing call: callId=${pending.callId}")
+        } catch (t: Throwable) {
+            Rlog.d(TAG, SipRemoteDialogTermination.closingPendingOutgoingRtpSocketFailedLog(), t)
+        }
+    }
+
     private fun sendCancelForPendingOutgoingInvite(pending: PendingOutgoingInvite, reason: String): Boolean {
         if (!pending.cancelSent.compareAndSet(false, true)) {
             Rlog.d(TAG, SipRemoteDialogTermination.pendingCancelAlreadySentLog(pending.callId, reason))
@@ -5227,6 +5242,7 @@ fun onWfcDisabled(reason: String) {
                     SipRemoteDialogTermination.localHangupBeforeFinalAnswerReason(),
                 )
                 currentCall = null
+                closeCancelledOutgoingRtpSocket(pendingOutgoing)
                 onCancelledCall?.invoke(
                     Object(),
                     "",

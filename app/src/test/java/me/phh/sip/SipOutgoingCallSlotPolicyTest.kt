@@ -29,3 +29,35 @@ class SipOutgoingCallSlotPolicyTest {
         )
     }
 }
+
+class SipCancelledOutgoingSocketPolicyTest {
+    private val cancelled = java.net.DatagramSocket(0)
+    private val other = java.net.DatagramSocket(0)
+
+    @org.junit.After
+    fun close() {
+        cancelled.close()
+        other.close()
+    }
+
+    @Test
+    fun `cancelled call socket is closed when no other call uses it`() {
+        org.junit.Assert.assertTrue(
+            SipOutgoingCallSlotPolicy.shouldCloseCancelledRtpSocket(cancelled, heldSocket = other, currentSocket = null),
+        )
+    }
+
+    @Test
+    fun `socket shared with the held call is kept`() {
+        org.junit.Assert.assertFalse(
+            SipOutgoingCallSlotPolicy.shouldCloseCancelledRtpSocket(cancelled, heldSocket = cancelled, currentSocket = null),
+        )
+    }
+
+    @Test
+    fun `socket shared with the current call is kept`() {
+        org.junit.Assert.assertFalse(
+            SipOutgoingCallSlotPolicy.shouldCloseCancelledRtpSocket(cancelled, heldSocket = null, currentSocket = cancelled),
+        )
+    }
+}
