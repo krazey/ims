@@ -152,6 +152,14 @@ internal object SipRemoteDialogTermination {
     fun cancelledCallLog(callId: String, method: SipMethod): String =
         "Cancelled call $callId method=$method"
 
+    private const val MAX_REASON_LOG_CHARS = 160
+
+    /** Reason header (RFC 3326) of a remote BYE/CANCEL, to tell network drops from hangups. */
+    fun remoteReasonLog(headers: SipHeadersMap): String {
+        val reason = headers["reason"]?.joinToString(", ")?.take(MAX_REASON_LOG_CHARS)
+        return "reason=${reason ?: "<none>"}"
+    }
+
     fun remoteCancelTerminationReason(): String = "remote CANCEL"
 
     fun remoteMethodReason(method: SipMethod): String = "remote $method"

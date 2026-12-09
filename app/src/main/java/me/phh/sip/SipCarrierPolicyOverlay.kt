@@ -76,6 +76,10 @@ internal data class SipCarrierPolicyOverlay(
                 ?: base.smsPolicy.fallbackCooldownMs,
             rpResultWaitMs = longs["sms_rp_result_wait_ms"]
                 ?: base.smsPolicy.rpResultWaitMs,
+            requestUri = strings["sms_request_uri"]
+                ?.trim()
+                ?.takeIf { it.startsWith("sip:", ignoreCase = true) }
+                ?: base.smsPolicy.requestUri,
         )
         val inviteFailurePolicy = base.inviteFailurePolicy.copy(
             retryAfter422 = booleans["invite_retry_after_422"]
@@ -154,6 +158,10 @@ internal data class SipCarrierPolicyOverlay(
             registerExtraHeaders = base.registerExtraHeaders + registerHeaders,
             subscribeRegEvent = booleans["subscribe_reg_event"]
                 ?: base.subscribeRegEvent,
+            amrOctetAligned = booleans["amr_octet_align"]
+                ?: base.amrOctetAligned,
+            localPhoneContext = strings["local_phone_context"]
+                ?: base.localPhoneContext,
             registerGruuSupported = booleans["register_gruu_supported"]
                 ?: base.registerGruuSupported,
             forceCsfbDialStrings = stringArrays["force_csfb_dial_strings"]

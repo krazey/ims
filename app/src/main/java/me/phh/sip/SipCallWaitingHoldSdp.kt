@@ -20,7 +20,13 @@ internal object SipCallWaitingHoldSdp {
             .trim('<', '>', ' ')
             .ifBlank { myTel.ifBlank { "phh" } }
         val bandwidth = SipAudioCodecNegotiator.sdpBandwidthAsKbps(call.audioCodec)
-        val speechFmtp = SipAudioCodecNegotiator.defaultSpeechFmtpAnswer(call.amrTrack, call.audioCodec)
+        // Keep the payload format agreed for the call: re-offering bandwidth-efficient
+        // AMR on an octet-aligned session is rejected with 488 (LG U+ resume).
+        val speechFmtp = SipAudioCodecNegotiator.defaultSpeechFmtpAnswer(
+            track = call.amrTrack,
+            audioCodec = call.audioCodec,
+            octetAligned = call.amrOctetAligned,
+        )
         val lines = listOf(
             "v=0",
             "o=$owner 1 $sessionVersion IN $ipType ${localAddress.hostAddress}",

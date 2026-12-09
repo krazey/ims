@@ -40,7 +40,7 @@ internal object SipAmrRtpPayload {
             else -> null
         }
 
-    private fun rtpPayloadOffset(packet: ByteArray, packetLength: Int): Int? {
+    fun rtpPayloadOffset(packet: ByteArray, packetLength: Int): Int? {
         if (packetLength < 12) return null
 
         val csrcCount = packet[0].toInt() and 0x0f
@@ -89,7 +89,7 @@ internal object SipAmrRtpPayload {
         return 1 + ((speechBits + 7) / 8)
     }
 
-    private fun buildRtpHeader(
+    fun buildRtpHeader(
         payloadType: Int,
         sequenceNumber: Int,
         timestamp: Int,
@@ -110,13 +110,44 @@ internal object SipAmrRtpPayload {
             0x00,
         )
 
+    fun buildRtpPacketFromStorageFrame(
+        audioCodec: NegotiatedAudioCodec,
+        octetAligned: Boolean,
+        payloadType: Int,
+        sequenceNumber: Int,
+        timestamp: Int,
+        storageFrame: ByteArray,
+        marker: Boolean = false,
+    ): ByteArray? =
+        if (octetAligned) {
+            SipAmrOctetAlignedRtpPayload.buildPacket(audioCodec, payloadType, sequenceNumber, timestamp, storageFrame, marker)
+        } else {
+            buildBandwidthEfficientRtpPacketFromStorageFrame(audioCodec, payloadType, sequenceNumber, timestamp, storageFrame, marker)
+        }
+
+    fun storageFrameFromRtp(
+        audioCodec: NegotiatedAudioCodec,
+        octetAligned: Boolean,
+        packet: ByteArray,
+        packetLength: Int,
+    ): SipAmrStorageFrame? =
+        if (octetAligned) {
+            SipAmrOctetAlignedRtpPayload.parsePacket(audioCodec, packet, packetLength)
+        } else {
+            storageFrameFromBandwidthEfficientRtp(audioCodec, packet, packetLength)
+        }
+
     fun buildNoDataRtpPacket(
         audioCodec: NegotiatedAudioCodec,
         payloadType: Int,
         sequenceNumber: Int,
         timestamp: Int,
         marker: Boolean = false,
+        octetAligned: Boolean = false,
     ): ByteArray {
+        if (octetAligned) {
+            return SipAmrOctetAlignedRtpPayload.buildNoDataPacket(audioCodec, payloadType, sequenceNumber, timestamp, marker)
+        }
         // Preserve the current AMR-NB behavior exactly:
         //   CMR=7 (12.2 kbps), F=0, FT=15 (No Data), Q=1.
         //

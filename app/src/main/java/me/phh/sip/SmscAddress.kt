@@ -63,3 +63,14 @@ internal fun normalizeSmscNumber(raw: String?): String? {
 
     return null
 }
+
+/** Device-local SMSC override for RILs whose GET_SMSC_ADDRESS result never reaches SmsManager. */
+internal const val SMSC_OVERRIDE_PROPERTY = "ro.phhims.sms_smsc"
+
+/** Picks the SMSC: framework PDU, ISIM identity, SmsManager, then the device property override. */
+internal fun selectSmscNumber(
+    framework: String?,
+    identity: String?,
+    manager: String?,
+    deviceOverride: String?,
+): String? = framework ?: identity ?: manager ?: normalizeSmscNumber(deviceOverride)

@@ -183,12 +183,17 @@ internal class SipDispatcher(
         )
     }
 
+    /** Sees every response before callback routing (used for transaction-level ACKs). */
+    @Volatile
+    var responseObserver: ((SipResponse) -> Unit)? = null
+
     fun handleResponse(response: SipResponse): Boolean {
         val callId = response.headers["call-id"]?.get(0)
         if (callId == null) {
             // Message without call-id should never happen, close connection.
             return false
         }
+        responseObserver?.invoke(response)
 
         val transactionKey = responseTransactionKey(response, callId)
         val transactionCb = transactionKey?.let { key ->

@@ -323,7 +323,9 @@ internal class SipSmsHandler(
 
         val realm = realmProvider()
         val mySip = mySipProvider()
-        val rawSmsc = frameworkSmsc ?: identitySmsc ?: managerSmsc
+        val deviceOverrideSmsc = android.os.SystemProperties.get(SMSC_OVERRIDE_PROPERTY, "")
+        val rawSmsc = selectSmscNumber(frameworkSmsc, identitySmsc, managerSmsc, deviceOverrideSmsc)
+        Rlog.d(tag, "SMSC device override available=${normalizeSmscNumber(deviceOverrideSmsc) != null} selected=${rawSmsc != null}")
 
         /*
          * SingTel IMS SMS must be sent to the operator SMSC URI in the

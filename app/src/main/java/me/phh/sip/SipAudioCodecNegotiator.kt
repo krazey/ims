@@ -31,12 +31,18 @@ object SipAudioCodecNegotiator {
     fun telephoneEventRtpmapName(audioCodec: NegotiatedAudioCodec): String =
         "telephone-event/${audioCodec.rtpClockRate}"
 
-    fun defaultSpeechFmtpAnswer(track: Int, audioCodec: NegotiatedAudioCodec): String =
-        if (audioCodec == SipAudioCodecs.AMR_WB) {
-            "fmtp:$track octet-align=0;mode-change-capability=2;max-red=0"
+    fun defaultSpeechFmtpAnswer(
+        track: Int,
+        audioCodec: NegotiatedAudioCodec,
+        octetAligned: Boolean = false,
+    ): String {
+        val octetAlign = if (octetAligned) 1 else 0
+        return if (audioCodec == SipAudioCodecs.AMR_WB) {
+            "fmtp:$track octet-align=$octetAlign;mode-change-capability=2;max-red=0"
         } else {
-            "fmtp:$track mode-set=7;octet-align=0;max-red=0"
+            "fmtp:$track mode-set=7;octet-align=$octetAlign;max-red=0"
         }
+    }
 
     fun sdpBandwidthAsKbps(audioCodec: NegotiatedAudioCodec): Int =
         if (audioCodec == SipAudioCodecs.AMR_WB) 88 else 38
@@ -60,10 +66,8 @@ object SipAudioCodecNegotiator {
             it.codec == "TELEPHONE-EVENT" && it.rate == SipAudioCodecs.AMR_WB.rtpClockRate
         }
 
-        val amrWbUsable =
-            amrWbCandidate != null &&
-            !amrWbCandidate.fmtp.contains("octet-align=1", ignoreCase = true) &&
-            hasAmrWbTelephoneEvent
+        // Both RFC 4867 payload formats are implemented; the format follows the negotiated fmtp.
+        val amrWbUsable = amrWbCandidate != null && hasAmrWbTelephoneEvent
 
         if (amrWbUsable && amrWbMediaCodecAvailable) {
             Rlog.w(
@@ -100,10 +104,8 @@ object SipAudioCodecNegotiator {
             it.codec == "TELEPHONE-EVENT" && it.rate == SipAudioCodecs.AMR_WB.rtpClockRate
         }
 
-        val amrWbUsable =
-            amrWbCandidate != null &&
-            !amrWbCandidate.fmtp.contains("octet-align=1", ignoreCase = true) &&
-            hasAmrWbTelephoneEvent
+        // Both RFC 4867 payload formats are implemented; the format follows the negotiated fmtp.
+        val amrWbUsable = amrWbCandidate != null && hasAmrWbTelephoneEvent
 
         if (amrWbUsable && amrWbMediaCodecAvailable) {
             Rlog.w(

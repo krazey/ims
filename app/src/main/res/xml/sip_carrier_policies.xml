@@ -68,6 +68,15 @@
     <carrier mccmnc="450006" name="LG Uplus Korea">
         <boolean name="control_socket_udp" value="true" />
         <boolean name="require_nonsess_aka" value="true" />
+        <!-- Stock SM-G930L (G930LKLU3EVG2) sends SMS-over-IMS MESSAGE to the IP-SM-GW. -->
+        <string name="sms_request_uri" value="sip:ipsmgw.lte-lguplus.co.kr" />
+        <!-- Stock offers octet-align=1 only; bandwidth-efficient offers get 488 and MT audio is octet aligned. -->
+        <boolean name="amr_octet_align" value="true" />
+        <!-- The P-CSCF answers reg-event SUBSCRIBE with 489 Bad Event. -->
+        <boolean name="subscribe_reg_event" value="false" />
+        <!-- tel:114;phone-context=ims.mnc006.mcc450.3gppnetwork.org gets 400
+             SIP_MSG_INVALID_HEADER_TYPE_START_LINE; use the home network domain. -->
+        <string name="local_phone_context" value="lte-lguplus.co.kr" />
     </carrier>
 
     <!-- AOSP canonical carrierId 31. -->

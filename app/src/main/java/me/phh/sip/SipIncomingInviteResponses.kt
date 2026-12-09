@@ -343,6 +343,7 @@ internal object SipIncomingInviteFinalResponses {
         contact: String,
         body: ByteArray,
         omitFinalSdp: Boolean,
+        sessionTimerRequestHeaders: SipHeadersMap = emptyMap(),
     ): SipResponse {
         val finalSdpHeaders = if (!omitFinalSdp) {
             """
@@ -353,7 +354,7 @@ internal object SipIncomingInviteFinalResponses {
             "Content-Length: 0".toSipHeadersMap()
         }
         val sessionTimerHeaders =
-            SipSessionTimerNegotiation.responseHeadersForIncomingRequest(callHeaders, TAG)
+            SipSessionTimerNegotiation.responseHeadersForIncomingRequest(callHeaders + sessionTimerRequestHeaders, TAG)
         val responseHeaders =
             callHeaders - "rseq" - "security-verify" - "p-access-network-info" - "content-type" - "content-length" -
                 "session-expires" - "min-se" - "require" +
@@ -375,6 +376,7 @@ internal object SipIncomingInviteFinalResponses {
         contact: String,
         body: ByteArray,
         omitFinalSdp: Boolean,
+        sessionTimerRequestHeaders: SipHeadersMap = emptyMap(),
     ): SipResponse {
         val finalSdpHeaders = if (!omitFinalSdp) {
             (
@@ -385,7 +387,7 @@ internal object SipIncomingInviteFinalResponses {
             "Content-Length: 0".toSipHeadersMap()
         }
         val sessionTimerHeaders =
-            SipSessionTimerNegotiation.responseHeadersForIncomingRequest(callHeaders, TAG)
+            SipSessionTimerNegotiation.responseHeadersForIncomingRequest(callHeaders + sessionTimerRequestHeaders, TAG)
         val finalHeaders =
             callHeaders -
                 "rseq" -

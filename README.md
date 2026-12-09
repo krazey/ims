@@ -173,7 +173,7 @@ IMS.
 | `232005` | 3 Austria | Service code `333` is forced to CSFB instead of building a normal IMS INVITE. |
 | `286002` | Vodafone Turkey | Plain `tel:` short-code handling for configured local service codes; outgoing access-tech PANI. |
 | `401077` | Tele2 Kazakhstan | Normalize Kazakhstan mobile/public number forms to `+7` E.164 before outgoing TEL URI generation. |
-| `450006` | LG U+ Korea | UDP control socket and non-session AKA policy. |
+| `450006` | LG U+ Korea | UDP control socket, non-session AKA, SMS request URI `sip:ipsmgw.lte-lguplus.co.kr`, octet-aligned AMR offers, and no reg-event `SUBSCRIBE` (stock SM-G930L reference). |
 | `525001` | SingTel Singapore | Stock-like compact outgoing INVITE/SMS/security shape and SingTel SMSC handling. |
 | `208010` | Test carrier profile | UDP control socket test profile. |
 
@@ -359,9 +359,15 @@ Example file:
     <privapp-permissions package="me.phh.ims">
         <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
         <permission name="android.permission.MODIFY_PHONE_STATE"/>
+        <permission name="android.permission.SCHEDULE_EXACT_ALARM"/>
     </privapp-permissions>
 </permissions>
 ```
+
+`SCHEDULE_EXACT_ALARM` is `signature|privileged|appop` on Android 16. With
+`ro.control_privapp_permissions=enforce`, a missing entry makes system_server
+abort with `Signature|privileged permissions not in privileged permission
+allowlist` and the device boot-loops.
 
 ### CarrierConfig overlay
 
@@ -510,6 +516,7 @@ to 8 kHz before AMR-NB encoding.
 | `persist.phh.ims.webrtc_aec_strength_pct` | `175` | Echo suppression strength relative to the bundled AEC3 default. Values are clamped to `100..300` and read when microphone capture starts. Values above `100` also keep residual suppression active when the adaptive filter has not converged. |
 | `persist.sys.phhims.uplink_gain_q8` | unset / `0` | Runtime uplink gain override applied after AEC. Values are clamped to `128..768`; `256` is unity gain. |
 | `ro.phhims.uplink_gain_q8` | `256` | Read-only build default used when the persistent uplink gain is unset. |
+| `ro.phhims.sms_smsc` | unset | Device-local SMSC number used for SMS-over-IMS only when the PDU, ISIM and `SmsManager` provide none (seen on herolte, where RIL `GET_SMSC_ADDRESS` reaches `SmsManager` as blank). |
 | `persist.ims.pcscf_fallback` | unset | Last-resort P-CSCF host or address after RIL-provided addresses and 3GPP DNS discovery fail. |
 
 Example AEC test setup:

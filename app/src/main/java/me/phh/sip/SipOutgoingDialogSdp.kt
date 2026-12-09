@@ -443,19 +443,27 @@ internal object SipOutgoingDialogSdp {
             rtpRemotePortInt = rtpEndpoint.rtpRemotePortInt,
         )
 
+    /** RTP target from an SDP answer, without connecting any socket. */
+    fun rtpEndpointFromAnswer(respSdp: List<String>): OutgoingDialogRtpEndpoint? {
+        fun sdpElement(command: String): String? =
+            respSdp.firstOrNull { it.startsWith("$command=") }?.substring(2)
+
+        val port = sdpElement("m")?.split(" ")?.getOrNull(1)?.toIntOrNull() ?: return null
+        val host = sdpElement("c")?.split(" ")?.getOrNull(2) ?: return null
+        return OutgoingDialogRtpEndpoint(
+            rtpRemoteAddr = InetAddress.getByName(host),
+            rtpRemotePortInt = port,
+        )
+    }
+
     fun connectRtpEndpointFromAnswer(
         logTag: String,
         respSdp: List<String>,
         rtpSocket: DatagramSocket,
     ): OutgoingDialogRtpEndpoint {
-        fun sdpElement(command: String): String? {
-            val v = respSdp.firstOrNull { it.startsWith("$command=")} ?: return null
-            return v.substring(2)
-        }
-
-        val rtpRemotePort = sdpElement("m")!!.split(" ")[1]
-        val rtpRemoteAddr = InetAddress.getByName(sdpElement("c")!!.split(" ")[2])
-        val rtpRemotePortInt = rtpRemotePort.toInt()
+        val endpoint = rtpEndpointFromAnswer(respSdp)!!
+        val rtpRemoteAddr = endpoint.rtpRemoteAddr
+        val rtpRemotePortInt = endpoint.rtpRemotePortInt
         try {
             if (!rtpSocket.isConnected || rtpSocket.inetAddress != rtpRemoteAddr || rtpSocket.port != rtpRemotePortInt) {
                 rtpSocket.connect(rtpRemoteAddr, rtpRemotePortInt)

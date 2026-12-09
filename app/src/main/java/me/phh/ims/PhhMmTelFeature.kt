@@ -41,10 +41,22 @@ private fun ServiceState.phhRegisteredPlmnForIms(): String? {
         ?.registeredPlmn
 }
 
+private fun ServiceState.phhPsWwanRatForIms(): Int {
+    return getNetworkRegistrationInfo(
+        NetworkRegistrationInfo.DOMAIN_PS,
+        AccessNetworkConstants.TRANSPORT_TYPE_WWAN,
+    )?.accessNetworkTechnology ?: TelephonyManager.NETWORK_TYPE_UNKNOWN
+}
+
 private fun ServiceState.isCellularReadyForPhhIms(
     registeredPlmn: String? = phhRegisteredPlmnForIms(),
 ): Boolean {
-    return state == ServiceState.STATE_IN_SERVICE && registeredPlmn != null
+    return ImsCellularReadinessPolicy.isReady(
+        voiceState = state,
+        dataState = dataRegistrationState,
+        registeredPlmn = registeredPlmn,
+        psWwanRat = phhPsWwanRatForIms(),
+    )
 }
 
 private fun ServiceState.phhIwlanRegistrationForIms(): NetworkRegistrationInfo? {
@@ -89,7 +101,8 @@ private fun ServiceState.phhImsReadyDebug(
 ): String {
     val iwlanRegistration = phhIwlanRegistrationForIms()
 
-    return "state=$state registeredPlmn=$registeredPlmn " +
+    return "state=$state dataState=$dataRegistrationState psWwanRat=${phhPsWwanRatForIms()} " +
+        "registeredPlmn=$registeredPlmn " +
         "iwlanRegistered=${iwlanRegistration?.isNetworkRegistered} " +
         "iwlanRat=${iwlanRegistration?.accessNetworkTechnology}"
 }
