@@ -16,8 +16,8 @@ internal object SipRemoteTerminationResponses {
             ?: "1 INVITE"
 
     fun cancelledInviteHeaders(originalInviteCseq: String): SipHeadersMap = (
-        "CSeq: $originalInviteCseq\\n" +
-            "Content-Length: 0\\n"
+        "CSeq: $originalInviteCseq\n" +
+            "Content-Length: 0\n"
         ).toSipHeadersMap()
 
     fun requestTerminated(headers: SipHeadersMap): SipResponse = SipResponse(
