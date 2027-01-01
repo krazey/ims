@@ -7,6 +7,10 @@ object SipContactHeaders {
     private const val MMTEL_CONTACT_FEATURES =
         "+g.3gpp.icsi-ref=\"urn%3Aurn-7%3A3gpp-service.ims.icsi.mmtel\";+g.3gpp.smsip;audio"
     private const val SMS_ONLY_CONTACT_FEATURES = "+g.3gpp.smsip"
+    private val EXPIRES_PARAM_REGEX = Regex(";\\s*expires=[^;,\\s]*", RegexOption.IGNORE_CASE)
+
+    fun dialogContact(rawContact: String): String =
+        rawContact.trim().replace(EXPIRES_PARAM_REGEX, "").trim()
 
     fun localEndpoint(socket: SipConnection, serverPort: Int): String {
         val address = socket.gLocalAddr()

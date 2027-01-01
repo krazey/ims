@@ -23,6 +23,16 @@ internal sealed class ImsNetworkEndpointResolution {
 }
 
 internal object ImsNetworkState {
+    // Device-RIL bug workaround (e.g., broken Samsung RIL reporting MTU=98305500),
+    // separate from normal-MTU carrier SipCarrierSettings.mssSize (e.g., Docomo_JP 1300).
+    // 1140 fits inside the 1280-byte IPv6 minimum MTU with margin:
+    // 1280 - 40 (IPv6) - 32 (TCP) - ~68 (IPsec ESP) = 1140.
+    internal const val INVALID_LINK_MTU_THRESHOLD = 9000
+    internal const val CLAMPED_TCP_MAX_SEGMENT_SIZE = 1140
+
+    fun tcpMaxSegmentSizeForLinkMtu(mtu: Int): Int =
+        if (mtu > INVALID_LINK_MTU_THRESHOLD) CLAMPED_TCP_MAX_SEGMENT_SIZE else 0
+
     fun registrationTechName(tech: Int): String =
         when (tech) {
             REGISTRATION_TECH_IWLAN -> "IWLAN"

@@ -4,6 +4,8 @@ package me.phh.sip
 import android.net.IpSecManager
 import android.net.IpSecTransform
 import android.net.Network
+import android.system.Os
+import android.system.OsConstants
 import android.telephony.Rlog
 import java.io.FileDescriptor
 import java.io.InputStream
@@ -27,6 +29,31 @@ import java.nio.channels.spi.SelectorProvider
 /* wrapper around sockets + establish ipsec tunnel given ipsec helpers */
 private const val SIP_TCP_CONNECT_TIMEOUT_MS = 10_000
 private const val SIP_IPSEC_CLEANUP_TAG = "PHH SipConnection"
+// Fixed Linux kernel UAPI constant (include/uapi/linux/tcp.h); not exposed in OsConstants.
+private const val TCP_MAXSEG = 2
+
+// Device-RIL bug workaround when LinkProperties.mtu > 9000 (e.g., broken Samsung RIL
+// returning 98305500), separate from normal-MTU carrier SipCarrierSettings.mssSize
+// (e.g., Docomo_JP 1300). 1140 fits inside the 1280-byte IPv6 minimum MTU with margin:
+// 1280 - 40 (IPv6) - 32 (TCP) - ~68 (IPsec ESP) = 1140.
+private fun clampTcpMss(fd: FileDescriptor, maxSegmentSize: Int) {
+    if (maxSegmentSize <= 0) return
+    try {
+        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_MAXSEG, maxSegmentSize)
+    } catch (t: Throwable) {
+        Rlog.w(SIP_IPSEC_CLEANUP_TAG, "Failed to clamp TCP MSS to $maxSegmentSize", t)
+    }
+}
+
+private fun clampTcpMss(socket: Socket, maxSegmentSize: Int) {
+    if (maxSegmentSize <= 0) return
+    try {
+        val fd = socket.javaClass.getMethod("getFileDescriptor\$").invoke(socket) as FileDescriptor
+        Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_MAXSEG, maxSegmentSize)
+    } catch (t: Throwable) {
+        Rlog.w(SIP_IPSEC_CLEANUP_TAG, "Failed to clamp TCP MSS to $maxSegmentSize", t)
+    }
+}
 
 private fun closeQuietly(label: String, close: () -> Unit) {
     try {
@@ -132,7 +159,8 @@ class SipConnectionTcp(
     val network: Network,
     val remoteAddr: InetAddress,
     val _localAddr: InetAddress? = null,
-    val _localPort: Int = 0
+    val _localPort: Int = 0,
+    val maxSegmentSize: Int = 0,
 ) : SipConnection {
     private val stateLock = Any()
 
@@ -165,6 +193,7 @@ class SipConnectionTcp(
         synchronized(stateLock) {
             check(!permanentlyClosed) { "Cannot connect a permanently closed TCP SIP connection" }
             this.remotePort = remotePort
+            clampTcpMss(socket, maxSegmentSize)
             socket.connect(InetSocketAddress(remoteAddr, remotePort), SIP_TCP_CONNECT_TIMEOUT_MS)
             if (_localAddr == null) {
                 // localAddr/Port only valid after connect if no explicit bind
@@ -261,6 +290,7 @@ class SipConnectionTcp(
                     )
                 }
 
+                clampTcpMss(replacement, maxSegmentSize)
                 replacement.connect(
                     InetSocketAddress(remoteAddr, remotePort),
                     SIP_TCP_CONNECT_TIMEOUT_MS,
@@ -323,7 +353,8 @@ class SipConnectionTcpServer(
     val network: Network,
     val remoteAddr: InetAddress,
     val localAddr: InetAddress,
-    val localPort: Int
+    val localPort: Int,
+    val maxSegmentSize: Int = 0,
 ) {
     val serverSocket: ServerSocket
     val serverSocketFd: FileDescriptor
@@ -341,6 +372,7 @@ class SipConnectionTcpServer(
             serverSocket.javaClass.getMethod("getFileDescriptor\$").invoke(serverSocket)
                 as FileDescriptor
         network.bindSocket(serverSocketFd)
+        clampTcpMss(serverSocketFd, maxSegmentSize)
     }
 
     data class AcceptedTcpSipFlow(

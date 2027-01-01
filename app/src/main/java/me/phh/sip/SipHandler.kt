@@ -259,6 +259,7 @@ class SipHandler(
 
     lateinit private var network: Network
     @Volatile private var activePcscfSipPort = 5060
+    @Volatile private var tcpMaxSegmentSize = 0
 
     lateinit private var plainSocket: SipConnection
     lateinit private var socket: SipConnection
@@ -997,6 +998,7 @@ fun setRequestCallback(method: SipMethod, cb: (SipRequest) -> Int) {
         mySip = ""
         myTel = ""
         imsReady = false
+        tcpMaxSegmentSize = 0
     }
 
     private fun getPcscfServers(lp: LinkProperties): List<InetAddress> =
@@ -2097,6 +2099,13 @@ fun onWfcDisabled(reason: String) {
             scheduleImsNetworkRequestRestart("No link properties for current IMS network", 1_000L)
             return false
         }
+        tcpMaxSegmentSize = ImsNetworkState.tcpMaxSegmentSizeForLinkMtu(lp.mtu)
+        if (tcpMaxSegmentSize > 0) {
+            Rlog.w(
+                TAG,
+                "IMS link reports invalid MTU=${lp.mtu}; clamping TCP MSS to $tcpMaxSegmentSize",
+            )
+        }
         imsRegistrationTech = detectRegistrationTech(lp)
         Rlog.d(TAG, "IMS registration tech ${registrationTechName(imsRegistrationTech)} interface=${lp.interfaceName} caps=${connectivityManager.getNetworkCapabilities(network)}")
         warnIfCurrentCellularImsEndpointDoesNotMatchWfcPolicy(lp)
@@ -2161,14 +2170,25 @@ fun onWfcDisabled(reason: String) {
         plainSocket = if (isControlSocketUdp)
             SipConnectionUdp(network, pcscfAddr, localAddr)
         else
-            SipConnectionTcp(network, pcscfAddr, localAddr)
+            SipConnectionTcp(network, pcscfAddr, localAddr, maxSegmentSize = tcpMaxSegmentSize)
         connectSipSocketWithWatchdog(plainSocket, 5060, "plain initial")
         socket = if (plainSocket is SipConnectionTcp)
-                SipConnectionTcp(network, pcscfAddr, plainSocket.gLocalAddr())
+                SipConnectionTcp(
+                    network,
+                    pcscfAddr,
+                    plainSocket.gLocalAddr(),
+                    maxSegmentSize = tcpMaxSegmentSize,
+                )
             else
                 SipConnectionUdp(network, pcscfAddr, plainSocket.gLocalAddr())
         serverSocket =
-            SipConnectionTcpServer(network, pcscfAddr, plainSocket.gLocalAddr(), socket.gLocalPort() + 1)
+            SipConnectionTcpServer(
+                network,
+                pcscfAddr,
+                plainSocket.gLocalAddr(),
+                socket.gLocalPort() + 1,
+                maxSegmentSize = tcpMaxSegmentSize,
+            )
         serverSocketUdp =
             SipConnectionUdpServer(network, pcscfAddr, plainSocket.gLocalAddr(), socket.gLocalPort() + 1)
 
@@ -3704,12 +3724,14 @@ fun onWfcDisabled(reason: String) {
             return 0
         }
 
+        val updateDialogContact = call.callHeaders["contact"]?.firstOrNull() ?: contact
         val isSdp = SipUpdateDialogValidator.isSdpUpdate(request)
 
         if (!isSdp) {
             if (!SipUpdateResponseWriter.writeOkWithoutSdp(
                     request = request,
                     requestCallId = requestCallId,
+                    contact = updateDialogContact,
                     updateResponseWriter = updateResponseWriter,
                     logTag = TAG,
                 )
@@ -3740,6 +3762,7 @@ fun onWfcDisabled(reason: String) {
         if (!SipUpdateResponseWriter.writeSdpAnswerAndRingingIfNeeded(
                 request = request,
                 call = call,
+                contact = updateDialogContact,
                 updateResponseWriter = updateResponseWriter,
                 updatedCallId = updateSdpAnswerState.updatedCall.callIdOrEmpty(),
                 answerSdp = updateSdpAnswerState.answerSdp,
@@ -5425,7 +5448,7 @@ fun onWfcDisabled(reason: String) {
 
     private fun createOutgoingCallRtpSocket(): DatagramSocket? {
         val rtpSocket = try {
-            DatagramSocket(0, localAddr)
+            openEvenRtpDatagramSocket(localAddr)
         } catch (t: Exception) {
             val localAddressText =
                 if (this::localAddr.isInitialized) localAddr.hostAddress else "uninitialized"
@@ -6543,10 +6566,14 @@ fun onWfcDisabled(reason: String) {
         sendState: InitialOutgoingInviteSendState,
         rtpSocket: DatagramSocket,
     ) {
+        val callbackHeaders =
+            requestContext.request.headers["contact"]?.let {
+                requestContext.baseHeaders + ("contact" to it)
+            } ?: requestContext.baseHeaders
         registerOutgoingInviteResponseCallback(
             outgoingInviteCallId = sendState.callId,
             outgoingDialogNextCseq = sendState.outgoingDialogNextCseq,
-            myHeaders = requestContext.baseHeaders,
+            myHeaders = callbackHeaders,
             rtpSocket = rtpSocket,
             amrNbTrack = sdpOffer.amrNbTrack,
             dtmfNbTrack = sdpOffer.dtmfNbTrack,

@@ -25,7 +25,9 @@ internal object SipOutgoingInviteFinalAck {
         // ACK is a dialog request; route set comes from Record-Route in the 200 OK
         // (RFC 3261 §12.1.2), not from the registration Service-Route in myHeaders.
         val dialogRoute = outgoingDialogRouteSet(response.headers)
-        val dialogHeaders = myHeaders - "route" - "record-route"
+        val dialogHeaders = myHeaders.filterKeys {
+            !it.equals("content-length", ignoreCase = true)
+        } - "route" - "record-route"
         val ackHeaders = if (dialogRoute.isNotEmpty()) {
             dialogHeaders + ("route" to dialogRoute)
         } else {

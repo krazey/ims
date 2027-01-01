@@ -247,8 +247,9 @@ internal object SipIncomingInviteOfferBuilder {
         capabilities: IncomingInviteCapabilities,
         mediaSelection: IncomingInviteMediaSelection,
     ): IncomingInviteOffer {
-        // destination is sip:<owner>@realm, extract owner
-        val owner = request.destination.substringAfter("sip:").substringBefore("@")
+        // Not taken from the Request-URI: docomo sends sip:[IPv6]:port without a user part, and it
+        // ignores an answer whose o= line starts with that address.
+        val owner = "-"
 
         return IncomingInviteOffer(
             callerNumber = callerNumber,
