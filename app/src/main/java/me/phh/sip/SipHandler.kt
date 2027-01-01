@@ -3704,12 +3704,14 @@ fun onWfcDisabled(reason: String) {
             return 0
         }
 
+        val updateDialogContact = call.callHeaders["contact"]?.firstOrNull() ?: contact
         val isSdp = SipUpdateDialogValidator.isSdpUpdate(request)
 
         if (!isSdp) {
             if (!SipUpdateResponseWriter.writeOkWithoutSdp(
                     request = request,
                     requestCallId = requestCallId,
+                    contact = updateDialogContact,
                     updateResponseWriter = updateResponseWriter,
                     logTag = TAG,
                 )
@@ -3740,6 +3742,7 @@ fun onWfcDisabled(reason: String) {
         if (!SipUpdateResponseWriter.writeSdpAnswerAndRingingIfNeeded(
                 request = request,
                 call = call,
+                contact = updateDialogContact,
                 updateResponseWriter = updateResponseWriter,
                 updatedCallId = updateSdpAnswerState.updatedCall.callIdOrEmpty(),
                 answerSdp = updateSdpAnswerState.answerSdp,
@@ -6543,10 +6546,14 @@ fun onWfcDisabled(reason: String) {
         sendState: InitialOutgoingInviteSendState,
         rtpSocket: DatagramSocket,
     ) {
+        val callbackHeaders =
+            requestContext.request.headers["contact"]?.let {
+                requestContext.baseHeaders + ("contact" to it)
+            } ?: requestContext.baseHeaders
         registerOutgoingInviteResponseCallback(
             outgoingInviteCallId = sendState.callId,
             outgoingDialogNextCseq = sendState.outgoingDialogNextCseq,
-            myHeaders = requestContext.baseHeaders,
+            myHeaders = callbackHeaders,
             rtpSocket = rtpSocket,
             amrNbTrack = sdpOffer.amrNbTrack,
             dtmfNbTrack = sdpOffer.dtmfNbTrack,

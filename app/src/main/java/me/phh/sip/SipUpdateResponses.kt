@@ -26,9 +26,19 @@ internal object SipUpdateDialogValidator {
 internal object SipUpdateResponseBuilder {
     private const val TAG = "PHH SipUpdate"
 
+    private fun dialogContactHeaders(contact: String): SipHeadersMap {
+        val sanitized = SipContactHeaders.dialogContact(contact)
+        return if (sanitized.isNotEmpty()) {
+            mapOf("contact" to listOf(sanitized))
+        } else {
+            emptyMap()
+        }
+    }
+
     fun okWithoutSdp(
         request: SipRequest,
         requestCallId: String,
+        contact: String,
     ): SipResponse {
         val sessionTimerHeaders =
             SipSessionTimerNegotiation.responseHeadersForIncomingRequest(
@@ -45,6 +55,7 @@ internal object SipUpdateResponseBuilder {
                 Call-ID: $requestCallId
                 Content-Length: 0
             """.toSipHeadersMap() +
+                dialogContactHeaders(contact) +
                 sessionTimerHeaders,
             autofill = false,
         )
@@ -53,6 +64,7 @@ internal object SipUpdateResponseBuilder {
     fun okWithSdp(
         request: SipRequest,
         callId: String,
+        contact: String,
         answerSdp: ByteArray,
     ): SipResponse {
         val sessionTimerHeaders =
@@ -77,6 +89,7 @@ internal object SipUpdateResponseBuilder {
             headersParam = request.headers.filter { (k, _) ->
                 k in listOf("cseq", "via", "from", "to", "call-id")
             } + responseHeaders +
+                dialogContactHeaders(contact) +
                 sessionTimerHeaders +
                 mapOf("require" to requiredExtensions),
             body = answerSdp,
@@ -89,12 +102,14 @@ internal object SipUpdateResponseWriter {
     fun writeOkWithoutSdp(
         request: SipRequest,
         requestCallId: String,
+        contact: String,
         updateResponseWriter: OutputStream,
         logTag: String,
     ): Boolean {
         val reply = SipUpdateResponseBuilder.okWithoutSdp(
             request = request,
             requestCallId = requestCallId,
+            contact = contact,
         )
         return writeReply(
             updateResponseWriter = updateResponseWriter,
@@ -120,6 +135,7 @@ internal object SipUpdateResponseWriter {
     fun writeSdpAnswerAndRingingIfNeeded(
         request: SipRequest,
         call: SipHandler.Call,
+        contact: String,
         updateResponseWriter: OutputStream,
         updatedCallId: String,
         answerSdp: ByteArray,
@@ -128,6 +144,7 @@ internal object SipUpdateResponseWriter {
         val reply = SipUpdateResponseBuilder.okWithSdp(
             request = request,
             callId = updatedCallId,
+            contact = contact,
             answerSdp = answerSdp,
         )
         if (!writeReply(
