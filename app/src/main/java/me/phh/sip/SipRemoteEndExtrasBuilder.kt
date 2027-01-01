@@ -17,6 +17,7 @@ object SipRemoteEndExtrasBuilder {
                 "call-id" to callId,
                 "statusCode" to "480",
                 "statusString" to "No post-answer RTP before BYE",
+                "outgoingCall" to "true",
                 "remoteNoMediaRelease" to "true",
             )
         }
