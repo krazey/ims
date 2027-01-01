@@ -123,7 +123,7 @@ internal object SipIncomingInviteDialogSetup {
         reconnectIms: (String) -> Unit,
     ): DatagramSocket? {
         val rtpSocket = try {
-            DatagramSocket(0, localAddr)
+            openEvenRtpDatagramSocket(localAddr)
         } catch (t: Throwable) {
             Rlog.e(logTag, "Failed to bind incoming RTP socket to $localAddr; IMS address is likely stale", t)
             reconnectIms("incoming RTP bind failed for localAddr=$localAddr")

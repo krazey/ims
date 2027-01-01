@@ -5425,7 +5425,7 @@ fun onWfcDisabled(reason: String) {
 
     private fun createOutgoingCallRtpSocket(): DatagramSocket? {
         val rtpSocket = try {
-            DatagramSocket(0, localAddr)
+            openEvenRtpDatagramSocket(localAddr)
         } catch (t: Exception) {
             val localAddressText =
                 if (this::localAddr.isInitialized) localAddr.hostAddress else "uninitialized"
