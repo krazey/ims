@@ -259,6 +259,7 @@ class SipHandler(
 
     lateinit private var network: Network
     @Volatile private var activePcscfSipPort = 5060
+    @Volatile private var tcpMaxSegmentSize = 0
 
     lateinit private var plainSocket: SipConnection
     lateinit private var socket: SipConnection
@@ -997,6 +998,7 @@ fun setRequestCallback(method: SipMethod, cb: (SipRequest) -> Int) {
         mySip = ""
         myTel = ""
         imsReady = false
+        tcpMaxSegmentSize = 0
     }
 
     private fun getPcscfServers(lp: LinkProperties): List<InetAddress> =
@@ -2097,6 +2099,13 @@ fun onWfcDisabled(reason: String) {
             scheduleImsNetworkRequestRestart("No link properties for current IMS network", 1_000L)
             return false
         }
+        tcpMaxSegmentSize = ImsNetworkState.tcpMaxSegmentSizeForLinkMtu(lp.mtu)
+        if (tcpMaxSegmentSize > 0) {
+            Rlog.w(
+                TAG,
+                "IMS link reports invalid MTU=${lp.mtu}; clamping TCP MSS to $tcpMaxSegmentSize",
+            )
+        }
         imsRegistrationTech = detectRegistrationTech(lp)
         Rlog.d(TAG, "IMS registration tech ${registrationTechName(imsRegistrationTech)} interface=${lp.interfaceName} caps=${connectivityManager.getNetworkCapabilities(network)}")
         warnIfCurrentCellularImsEndpointDoesNotMatchWfcPolicy(lp)
@@ -2161,14 +2170,25 @@ fun onWfcDisabled(reason: String) {
         plainSocket = if (isControlSocketUdp)
             SipConnectionUdp(network, pcscfAddr, localAddr)
         else
-            SipConnectionTcp(network, pcscfAddr, localAddr)
+            SipConnectionTcp(network, pcscfAddr, localAddr, maxSegmentSize = tcpMaxSegmentSize)
         connectSipSocketWithWatchdog(plainSocket, 5060, "plain initial")
         socket = if (plainSocket is SipConnectionTcp)
-                SipConnectionTcp(network, pcscfAddr, plainSocket.gLocalAddr())
+                SipConnectionTcp(
+                    network,
+                    pcscfAddr,
+                    plainSocket.gLocalAddr(),
+                    maxSegmentSize = tcpMaxSegmentSize,
+                )
             else
                 SipConnectionUdp(network, pcscfAddr, plainSocket.gLocalAddr())
         serverSocket =
-            SipConnectionTcpServer(network, pcscfAddr, plainSocket.gLocalAddr(), socket.gLocalPort() + 1)
+            SipConnectionTcpServer(
+                network,
+                pcscfAddr,
+                plainSocket.gLocalAddr(),
+                socket.gLocalPort() + 1,
+                maxSegmentSize = tcpMaxSegmentSize,
+            )
         serverSocketUdp =
             SipConnectionUdpServer(network, pcscfAddr, plainSocket.gLocalAddr(), socket.gLocalPort() + 1)
 
